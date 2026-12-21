@@ -1,6 +1,7 @@
 package com.panamamatrix.pricing;
 
-//no importing class file from same package
+//Reviewed
+// * Calculates the cumulative probability of the standard normal distribution.
 
 public class NormalDistribution {
     public double cumulativeProbability(double x) {

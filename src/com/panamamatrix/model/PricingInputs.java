@@ -1,10 +1,11 @@
 package com.panamamatrix.model;
 
+//Reviewed
 public class PricingInputs {
-    private double marketPrice;
-    private double volatility;
-    private double riskFreeRate;
-    private double timeToExpiry;
+    private final double marketPrice;
+    private final double volatility;
+    private final double riskFreeRate;
+    private final double timeToExpiry;
 
     public PricingInputs(double marketPrice, double volatility,
                          double riskFreeRate, double timeToExpiry) {
@@ -16,13 +17,19 @@ public class PricingInputs {
         }
 
         if (!Double.isFinite(volatility) || volatility <= 0) {
-            throw new IllegalArgumentException("Volatility must be finite and greater than zero");
+            throw new IllegalArgumentException(
+                    "Volatility must be finite and greater than zero"
+            );
         }
         if (!Double.isFinite(riskFreeRate)) {
-            throw new IllegalArgumentException("Risk Free Rate must be finite");
+            throw new IllegalArgumentException(
+                    "Risk Free Rate must be finite"
+            );
         }
         if (!Double.isFinite(timeToExpiry) || timeToExpiry <= 0) {
-            throw new IllegalArgumentException("Time to expiry must be finite and greater than zero");
+            throw new IllegalArgumentException(
+                    "Time to expiry must be finite and greater than zero"
+            );
         }
         this.marketPrice = marketPrice;
         this.volatility = volatility;
@@ -45,4 +52,6 @@ public class PricingInputs {
     public double getTimeToExpiry() {
         return timeToExpiry;
     }
+    // Fields are final to prevent reassignment after initialization.
+// No setters are provided, making PricingInputs immutable.
 }
