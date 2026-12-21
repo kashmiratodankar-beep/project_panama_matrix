@@ -2,91 +2,164 @@ package com.panamamatrix.memory;
 
 import java.lang.foreign.Arena;
 
+/**
+ * Standalone verification suite for the Person 1 off-heap memory module.
+ *
+ * <p>Exercises {@link MemoryManager}, {@link MatrixSchema}, {@link MatrixStorage},
+ * and {@link MatrixAccessor} across confined and shared Project Panama arenas,
+ * verifying read/write accuracy, zero-dimension handling, byte accounting,
+ * bounds enforcement, and post-close lifecycle protection.</p>
+ */
 public final class OffHeapMemoryTest {
 
+    /**
+     * Entry point executing all off-heap memory checks sequentially.
+     *
+     * @param args unused command-line arguments
+     */
     public static void main(String[] args) {
+        // Verify basic row-major writes, reads, default zero values, and byte accounting.
         testSmallMatrixReadWrite();
+
+        // Verify 0x0 matrix edge cases and out-of-range reads on empty allocations.
         testEmptyMatrix();
+
+        // Verify multi-megabyte shared-arena allocation and high-index coordinates.
         testLargeMatrix();
+
+        // Verify negative and out-of-range indices are rejected before memory access.
         testOutOfBoundsRejected();
+
+        // Verify reading or writing after arena closure fails with IllegalStateException.
         testAccessAfterArenaCloseRejected();
+
+        // Print summary confirmation once every check completes without throwing.
         System.out.println("All Person 1 off-heap memory checks passed.");
     }
 
+    /**
+     * Checks read/write round-trips, default zero initialization, and exact byte
+     * accounting on a small 3x4 confined-arena matrix.
+     */
     private static void testSmallMatrixReadWrite() {
+        // Allocate within a confined arena scoped to this try-with-resources block.
         try (MemoryManager manager = new MemoryManager(Arena.ofConfined())) {
+            // Define a 3-row by 4-column float matrix schema (12 elements, 48 bytes).
             MatrixSchema schema = new MatrixSchema(3, 4);
             MatrixStorage matrix = manager.allocateMatrix(schema);
             MatrixAccessor accessor = matrix.accessor();
 
+            // Write representative positive, negative, and whole-number float values.
             accessor.setFloat(0, 0, 1.5f);
             accessor.setFloat(1, 2, -4.25f);
             accessor.setFloat(2, 3, 100.0f);
 
+            // Confirm written values match exactly at their target coordinates.
             assertEquals(1.5f, accessor.getFloat(0, 0), "Mismatch at (0, 0)");
             assertEquals(-4.25f, accessor.getFloat(1, 2), "Mismatch at (1, 2)");
             assertEquals(100.0f, accessor.getFloat(2, 3), "Mismatch at (2, 3)");
+
+            // Confirm untouched cells default to 0.0f.
             assertEquals(0.0f, accessor.getFloat(0, 1), "Unset element should default to 0.0f");
+
+            // Confirm tracked bytes equal rows * cols * sizeof(float).
             if (manager.currentAllocatedBytes() != 3L * 4L * 4L) {
                 throw new AssertionError("Unexpected allocated byte count");
             }
         }
     }
 
+    /**
+     * Checks that a 0x0 matrix reports zero elements/bytes and still rejects
+     * any coordinate lookup with {@link IndexOutOfBoundsException}.
+     */
     private static void testEmptyMatrix() {
         try (MemoryManager manager = new MemoryManager(Arena.ofConfined())) {
+            // Create an empty schema with zero rows and zero columns.
             MatrixSchema emptySchema = new MatrixSchema(0, 0);
             MatrixStorage emptyMatrix = manager.allocateMatrix(emptySchema);
+
+            // Verify both element count and byte size are zero.
             if (emptyMatrix.schema().elementCount() != 0 || emptyMatrix.schema().totalBytes() != 0) {
                 throw new AssertionError("Empty matrix should have 0 elements and 0 bytes");
             }
+
+            // Any read on a 0x0 matrix must fail bounds validation.
             expectThrows(IndexOutOfBoundsException.class, () -> emptyMatrix.accessor().getFloat(0, 0));
         }
     }
 
+    /**
+     * Checks a 1000x1000 (~4 MB) matrix allocated in a shared arena, including
+     * corner-element access and exact byte-counter verification.
+     */
     private static void testLargeMatrix() {
+        // Use a shared arena to exercise cross-thread-capable allocation paths.
         try (MemoryManager manager = new MemoryManager(Arena.ofShared())) {
             MatrixSchema largeSchema = new MatrixSchema(1000, 1000); // 4,000,000 bytes (~4 MB)
             MatrixStorage largeMatrix = manager.allocateMatrix(largeSchema);
             MatrixAccessor accessor = largeMatrix.accessor();
 
+            // Write and read back the final element at (999, 999).
             accessor.setFloat(999, 999, 42.75f);
             assertEquals(42.75f, accessor.getFloat(999, 999), "Mismatch at (999, 999)");
+
+            // Verify total tracked bytes match the 4,000,000-byte allocation.
             if (manager.currentAllocatedBytes() != 4_000_000L) {
                 throw new AssertionError("Expected 4,000,000 allocated bytes");
             }
         }
     }
 
+    /**
+     * Checks that negative and out-of-range row/column indices throw
+     * {@link IndexOutOfBoundsException} on both reads and writes.
+     */
     private static void testOutOfBoundsRejected() {
         try (MemoryManager manager = new MemoryManager(Arena.ofConfined())) {
             MatrixSchema schema = new MatrixSchema(2, 2);
             MatrixAccessor accessor = manager.allocateMatrix(schema).accessor();
 
+            // Negative row index, row equal to row count, and column equal to col count.
             expectThrows(IndexOutOfBoundsException.class, () -> accessor.getFloat(-1, 0));
             expectThrows(IndexOutOfBoundsException.class, () -> accessor.getFloat(2, 0));
             expectThrows(IndexOutOfBoundsException.class, () -> accessor.setFloat(0, 2, 1.0f));
         }
     }
 
+    /**
+     * Checks that closing {@link MemoryManager} invalidates subsequent reads and
+     * writes with {@link IllegalStateException}.
+     */
     private static void testAccessAfterArenaCloseRejected() {
+        // Manage the arena explicitly so we can assert behavior after close().
         MemoryManager manager = new MemoryManager(Arena.ofConfined());
         MatrixSchema schema = new MatrixSchema(2, 2);
         MatrixAccessor accessor = manager.allocateMatrix(schema).accessor();
         accessor.setFloat(0, 0, 9.0f);
 
+        // Close the manager and release the underlying off-heap arena.
         manager.close();
 
+        // Both reads and writes after closure must be rejected.
         expectThrows(IllegalStateException.class, () -> accessor.getFloat(0, 0));
         expectThrows(IllegalStateException.class, () -> accessor.setFloat(0, 0, 3.0f));
     }
 
+    /**
+     * Compares two {@code float} values using {@link Float#compare(float, float)}
+     * and throws an {@link AssertionError} with context on mismatch.
+     */
     private static void assertEquals(float expected, float actual, String message) {
         if (Float.compare(expected, actual) != 0) {
             throw new AssertionError(message + " (expected=" + expected + ", actual=" + actual + ")");
         }
     }
 
+    /**
+     * Executes {@code action} and verifies that it throws an instance of
+     * {@code expectedType}.
+     */
     private static void expectThrows(Class<? extends Throwable> expectedType, Runnable action) {
         try {
             action.run();
