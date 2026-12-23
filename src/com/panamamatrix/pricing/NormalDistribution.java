@@ -3,6 +3,7 @@ package com.panamamatrix.pricing;
 //Reviewed
 // * Calculates the cumulative probability of the standard normal distribution.
 
+//CDF
 public class NormalDistribution {
     public double cumulativeProbability(double x) {
         double absX = Math.abs(x);
@@ -33,5 +34,13 @@ public class NormalDistribution {
         } else {
             return result;
         }
+    }
+
+    //    PDF
+    public double probabilityDensity(double x) {
+        double denominator = 1.0 / (Math.sqrt(2.0 * Math.PI));
+        double exponent = -Math.pow(x, 2) / 2.0;
+        double eValue = Math.exp(exponent);
+        return denominator * eValue;
     }
 }

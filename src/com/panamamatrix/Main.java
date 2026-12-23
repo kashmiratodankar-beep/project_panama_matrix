@@ -3,6 +3,7 @@ package com.panamamatrix;
 import com.panamamatrix.model.OptionContract;
 import com.panamamatrix.model.OptionType;
 import com.panamamatrix.model.PricingInputs;
+import com.panamamatrix.pricing.GreeksCalculator;
 import com.panamamatrix.pricing.ScalarPricingEngine;
 
 import java.time.LocalDate;
@@ -72,6 +73,51 @@ public class Main {
 
         System.out.println("Call Price: " + callPrice);
         System.out.println("Put Price: " + putPrice);
+
+        double parityDifference = callPrice - putPrice;
+
+        double theoreticalDifference =
+                inputs.getMarketPrice()
+                        - (callContract.getStrikePrice()
+                        * Math.exp(-inputs.getRiskFreeRate()
+                        * inputs.getTimeToExpiry()));
+
+        double error = Math.abs(parityDifference - theoreticalDifference);
+
+        System.out.println("Parity Difference: " + parityDifference);
+        System.out.println("Theoretical Difference: " + theoreticalDifference);
+        System.out.println("Parity Error: " + error);
+
+        if (error < 0.000001) {
+            System.out.println("Put-Call Parity: PASSED");
+        } else {
+            System.out.println("Put-Call Parity: FAILED");
+        }
+
+        GreeksCalculator calculator = new GreeksCalculator();
+//        CALL option
+        double callDelta = calculator.calculateDelta(callContract, inputs);
+        double callGamma = calculator.calculateGamma(callContract, inputs);
+        double callTheta = calculator.calculateTheta(callContract, inputs);
+        double callVega = calculator.calculateVega(callContract, inputs);
+
+//        PUT option
+        double putDelta = calculator.calculateDelta(putContract, inputs);
+        double putGamma = calculator.calculateGamma(putContract, inputs);
+        double putTheta = calculator.calculateTheta(putContract, inputs);
+        double putVega = calculator.calculateVega(putContract, inputs);
+
+        //Printing the CALL option
+        System.out.println("Call Delta: " + callDelta);
+        System.out.println("Call Gamma: " + callGamma);
+        System.out.println("Call Theta: " + callTheta);
+        System.out.println("Call Vega: " + callVega);
+
+        //Printing the PUT option
+        System.out.println("Put Delta: " + putDelta);
+        System.out.println("Put Gamma: " + putGamma);
+        System.out.println("Put Theta: " + putTheta);
+        System.out.println("Put Vega: " + putVega);
 
         scanner.close();
     }
