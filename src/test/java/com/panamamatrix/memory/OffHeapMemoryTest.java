@@ -2,21 +2,30 @@ package com.panamamatrix.memory;
 
 import java.lang.foreign.Arena;
 
+
 /**
  * Standalone verification suite for the Person 1 off-heap memory module.
  *
  * <p>Exercises {@link MemoryManager}, {@link MatrixSchema}, {@link MatrixStorage},
  * and {@link MatrixAccessor} across confined and shared Project Panama arenas,
  * verifying read/write accuracy, zero-dimension handling, byte accounting,
- * bounds enforcement, and post-close lifecycle protection.</p>
+ * bounds enforcement, schema validation, and post-close lifecycle protection.</p>
+ *
+ * <p>Designed to run without an external JUnit runner so contributors can
+ * compile and execute it directly with OpenJDK 25.</p>
  */
+
 public final class OffHeapMemoryTest {
+
+    // Expected byte width of a single IEEE-754 float in off-heap storage.
+    private static final long FLOAT_BYTES = 4L;
 
     /**
      * Entry point executing all off-heap memory checks sequentially.
      *
      * @param args unused command-line arguments
      */
+
     public static void main(String[] args) {
         // Verify basic row-major writes, reads, default zero values, and byte accounting.
         testSmallMatrixReadWrite();
@@ -30,8 +39,14 @@ public final class OffHeapMemoryTest {
         // Verify negative and out-of-range indices are rejected before memory access.
         testOutOfBoundsRejected();
 
+        // Verify negative matrix dimensions fail fast during schema construction.
+        testNegativeDimensionsRejected();
+
         // Verify reading or writing after arena closure fails with IllegalStateException.
         testAccessAfterArenaCloseRejected();
+
+        // Verify calling close() more than once is safe and leaves byte tracking at zero.
+        testIdempotentClose();
 
         // Print summary confirmation once every check completes without throwing.
         System.out.println("All Person 1 off-heap memory checks passed.");
@@ -41,6 +56,7 @@ public final class OffHeapMemoryTest {
      * Checks read/write round-trips, default zero initialization, and exact byte
      * accounting on a small 3x4 confined-arena matrix.
      */
+
     private static void testSmallMatrixReadWrite() {
         // Allocate within a confined arena scoped to this try-with-resources block.
         try (MemoryManager manager = new MemoryManager(Arena.ofConfined())) {
@@ -63,7 +79,8 @@ public final class OffHeapMemoryTest {
             assertEquals(0.0f, accessor.getFloat(0, 1), "Unset element should default to 0.0f");
 
             // Confirm tracked bytes equal rows * cols * sizeof(float).
-            if (manager.currentAllocatedBytes() != 3L * 4L * 4L) {
+            long expectedBytes = 3L * 4L * FLOAT_BYTES;
+            if (manager.currentAllocatedBytes() != expectedBytes) {
                 throw new AssertionError("Unexpected allocated byte count");
             }
         }
@@ -73,6 +90,7 @@ public final class OffHeapMemoryTest {
      * Checks that a 0x0 matrix reports zero elements/bytes and still rejects
      * any coordinate lookup with {@link IndexOutOfBoundsException}.
      */
+
     private static void testEmptyMatrix() {
         try (MemoryManager manager = new MemoryManager(Arena.ofConfined())) {
             // Create an empty schema with zero rows and zero columns.
@@ -93,6 +111,7 @@ public final class OffHeapMemoryTest {
      * Checks a 1000x1000 (~4 MB) matrix allocated in a shared arena, including
      * corner-element access and exact byte-counter verification.
      */
+
     private static void testLargeMatrix() {
         // Use a shared arena to exercise cross-thread-capable allocation paths.
         try (MemoryManager manager = new MemoryManager(Arena.ofShared())) {
@@ -115,6 +134,7 @@ public final class OffHeapMemoryTest {
      * Checks that negative and out-of-range row/column indices throw
      * {@link IndexOutOfBoundsException} on both reads and writes.
      */
+
     private static void testOutOfBoundsRejected() {
         try (MemoryManager manager = new MemoryManager(Arena.ofConfined())) {
             MatrixSchema schema = new MatrixSchema(2, 2);
@@ -128,9 +148,23 @@ public final class OffHeapMemoryTest {
     }
 
     /**
+     * Checks that constructing {@link MatrixSchema} with negative row or column
+     * counts throws {@link IllegalArgumentException}.
+     */
+
+    private static void testNegativeDimensionsRejected() {
+        // Negative row count must be rejected immediately.
+        expectThrows(IllegalArgumentException.class, () -> new MatrixSchema(-1, 4));
+
+        // Negative column count must be rejected immediately.
+        expectThrows(IllegalArgumentException.class, () -> new MatrixSchema(4, -1));
+    }
+
+    /**
      * Checks that closing {@link MemoryManager} invalidates subsequent reads and
      * writes with {@link IllegalStateException}.
      */
+
     private static void testAccessAfterArenaCloseRejected() {
         // Manage the arena explicitly so we can assert behavior after close().
         MemoryManager manager = new MemoryManager(Arena.ofConfined());
@@ -147,9 +181,33 @@ public final class OffHeapMemoryTest {
     }
 
     /**
+     * Checks that invoking {@link MemoryManager#close()} repeatedly is idempotent
+     * and keeps tracked bytes at zero.
+     */
+
+    private static void testIdempotentClose() {
+        MemoryManager manager = new MemoryManager(Arena.ofConfined());
+        manager.allocateMatrix(new MatrixSchema(2, 3));
+
+        // First close releases native memory; second close should be a safe no-op.
+        manager.close();
+        manager.close();
+
+        // Byte counter should remain 0 after teardown.
+        if (manager.currentAllocatedBytes() != 0L) {
+            throw new AssertionError("Expected 0 allocated bytes after close()");
+        }
+    }
+
+    /**
      * Compares two {@code float} values using {@link Float#compare(float, float)}
      * and throws an {@link AssertionError} with context on mismatch.
+     *
+     * @param expected expected float value
+     * @param actual   actual float value read from memory
+     * @param message  failure context included in the assertion error
      */
+
     private static void assertEquals(float expected, float actual, String message) {
         if (Float.compare(expected, actual) != 0) {
             throw new AssertionError(message + " (expected=" + expected + ", actual=" + actual + ")");
@@ -159,11 +217,17 @@ public final class OffHeapMemoryTest {
     /**
      * Executes {@code action} and verifies that it throws an instance of
      * {@code expectedType}.
+     *
+     * @param expectedType expected exception or throwable class
+     * @param action       code block expected to throw
      */
+
     private static void expectThrows(Class<? extends Throwable> expectedType, Runnable action) {
         try {
             action.run();
-        } catch (Throwable ex) {
+        }
+
+        catch (Throwable ex) {
             if (expectedType.isInstance(ex)) {
                 return;
             }
