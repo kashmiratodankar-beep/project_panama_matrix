@@ -11,7 +11,6 @@ import java.util.Scanner;
 
 public class Main {
 
-
     //This is abstraction. Value is unknown but it is validated
 
     public static double readInput(Scanner scanner, String inputName, boolean mustBePositive) {
