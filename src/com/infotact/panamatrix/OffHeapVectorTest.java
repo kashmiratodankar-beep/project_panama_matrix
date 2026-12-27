@@ -6,6 +6,7 @@ import java.lang.foreign.Arena;
 import com.panamamatrix.memory.MatrixSchema;
 import com.panamamatrix.memory.MatrixStorage;
 import com.panamamatrix.memory.MemoryManager;
+import jdk.incubator.vector.FloatVector;
 
 public class OffHeapVectorTest {
 
@@ -13,7 +14,7 @@ public class OffHeapVectorTest {
 
         int rowsA = 3;
         int colsA = 5;
-        int colsB = 3;
+        int colsB = 5;
 
         float[] a = {
                 1, 2, 3, 4, 5,
@@ -22,11 +23,11 @@ public class OffHeapVectorTest {
         };
 
         float[] b = {
-                1, 2, 3,
-                4, 5, 6,
-                7, 8, 9,
-                1, 2, 1,
-                3, 2, 1
+                1, 2, 3, 4, 5,
+                4, 5, 6, 7, 8,
+                7, 8, 9, 1, 2,
+                1, 2, 1, 3, 4,
+                3, 2, 1, 5, 6
         };
 
         float[] expected = new float[rowsA * colsB];
@@ -41,7 +42,6 @@ public class OffHeapVectorTest {
             }
         }
 
-        // MemoryManager owns and closes the Arena
         try (MemoryManager manager =
                      new MemoryManager(Arena.ofConfined())) {
 
@@ -54,7 +54,7 @@ public class OffHeapVectorTest {
             MatrixStorage result = manager.allocateMatrix(
                     new MatrixSchema(rowsA, colsB));
 
-            // Copy matrix A into off-heap memory
+            // Copy A into off-heap memory
             for (int i = 0; i < rowsA; i++) {
                 for (int j = 0; j < colsA; j++) {
                     matrixA.accessor().setFloat(
@@ -62,7 +62,7 @@ public class OffHeapVectorTest {
                 }
             }
 
-            // Copy matrix B into off-heap memory
+            // Copy B into off-heap memory
             for (int i = 0; i < colsA; i++) {
                 for (int j = 0; j < colsB; j++) {
                     matrixB.accessor().setFloat(
@@ -74,7 +74,6 @@ public class OffHeapVectorTest {
             OffHeapVectorMatrixMultiplier.multiply(
                     matrixA, matrixB, result);
 
-            // Compare SIMD output with scalar reference
             float maxError = 0.0f;
 
             for (int i = 0; i < rowsA; i++) {
@@ -90,33 +89,29 @@ public class OffHeapVectorTest {
                 }
             }
 
-            // Display test information
-            System.out.println(
-                    "========== OFF-HEAP SIMD TEST ==========");
+            int vectorLength = FloatVector.SPECIES_PREFERRED.length();
 
             System.out.println(
-                    "JDK: " + System.getProperty("java.version"));
+                    "========== OFF-HEAP SIMD TAIL TEST ==========");
 
-            System.out.println(
-                    "OS: " + System.getProperty("os.name"));
+            System.out.println("JDK: " +
+                    System.getProperty("java.version"));
 
-            System.out.println(
-                    "Architecture: "
-                            + System.getProperty("os.arch"));
+            System.out.println("OS: " +
+                    System.getProperty("os.name"));
 
-            System.out.println(
-                    "Matrix A: " + rowsA + " x " + colsA);
+            System.out.println("Architecture: " +
+                    System.getProperty("os.arch"));
 
-            System.out.println(
-                    "Matrix B: " + colsA + " x " + colsB);
+            System.out.println("Matrix A: " + rowsA + " x " + colsA);
+            System.out.println("Matrix B: " + colsA + " x " + colsB);
 
-            System.out.println(
-                    "Vector Length: "
-                            + jdk.incubator.vector.FloatVector
-                            .SPECIES_PREFERRED.length());
+            System.out.println("Vector Length: " + vectorLength);
+            System.out.println("Vectorized Elements: " + vectorLength);
+            System.out.println("Tail Elements: " +
+                    (colsB % vectorLength));
 
-            System.out.println(
-                    "Maximum Error: " + maxError);
+            System.out.println("Maximum Error: " + maxError);
 
             System.out.println("\nResult Matrix:");
 
@@ -129,21 +124,18 @@ public class OffHeapVectorTest {
             }
 
             if (maxError <= 1e-5f) {
-                System.out.println(
-                        "\nOFF-HEAP SIMD TEST: PASSED");
+                System.out.println("\nOFF-HEAP SIMD TAIL TEST: PASSED");
             } else {
-                System.out.println(
-                        "\nOFF-HEAP SIMD TEST: FAILED");
+                System.out.println("\nOFF-HEAP SIMD TAIL TEST: FAILED");
                 throw new AssertionError(
                         "SIMD result does not match scalar result");
             }
 
-            System.out.println(
-                    "Allocated Bytes: "
-                            + manager.currentAllocatedBytes());
-
-        } // Arena automatically closes through MemoryManager
+            System.out.println("Allocated Bytes: " +
+                    manager.currentAllocatedBytes());
+        }
 
         System.out.println("Memory Cleanup: PASSED");
     }
 }
+
