@@ -92,4 +92,66 @@ public final class MatrixAccessor {
             }
         }
     }
+
+    /**
+     * Resets every cell in the matrix to {@code 0.0f}.
+     *
+     * @throws IllegalStateException if the owning memory arena has already closed
+     */
+    public void zero() {
+        fill(0.0f);
+    }
+
+    /**
+     * Fills all columns of the specified row with the given float value.
+     *
+     * @param row   zero-based row index to populate
+     * @param value float value to write across the entire row
+     * @throws IndexOutOfBoundsException if {@code row} is outside {@code [0, rows)}
+     * @throws IllegalStateException     if the owning memory arena has already closed
+     */
+    public void fillRow(int row, float value) {
+        MatrixSchema schema = storage.schema();
+        for (int c = 0; c < schema.cols(); c++) {
+            setFloat(row, c, value);
+        }
+    }
+
+    /**
+     * Writes an entire row of float values into off-heap memory.
+     *
+     * @param row    zero-based row index to update
+     * @param values non-null array whose length must match {@code cols}
+     * @throws NullPointerException      if {@code values} is {@code null}
+     * @throws IllegalArgumentException  if {@code values.length != cols}
+     * @throws IndexOutOfBoundsException if {@code row} is outside {@code [0, rows)}
+     * @throws IllegalStateException     if the owning memory arena has already closed
+     */
+    public void writeRow(int row, float[] values) {
+        Objects.requireNonNull(values, "Row values array must not be null");
+        MatrixSchema schema = storage.schema();
+        if (values.length != schema.cols()) {
+            throw new IllegalArgumentException("Expected " + schema.cols() + " values, got " + values.length);
+        }
+        for (int c = 0; c < schema.cols(); c++) {
+            setFloat(row, c, values[c]);
+        }
+    }
+
+    /**
+     * Reads an entire row from off-heap memory into a new {@code float[]} array.
+     *
+     * @param row zero-based row index to read
+     * @return array containing all column values for the requested row
+     * @throws IndexOutOfBoundsException if {@code row} is outside {@code [0, rows)}
+     * @throws IllegalStateException     if the owning memory arena has already closed
+     */
+    public float[] readRow(int row) {
+        MatrixSchema schema = storage.schema();
+        float[] result = new float[schema.cols()];
+        for (int c = 0; c < schema.cols(); c++) {
+            result[c] = getFloat(row, c);
+        }
+        return result;
+    }
 }
