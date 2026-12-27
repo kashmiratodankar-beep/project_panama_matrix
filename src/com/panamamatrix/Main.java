@@ -4,7 +4,9 @@ import com.panamamatrix.model.OptionContract;
 import com.panamamatrix.model.OptionType;
 import com.panamamatrix.model.PricingInputs;
 import com.panamamatrix.pricing.GreeksCalculator;
+import com.panamamatrix.pricing.MonteCarloSimulator;
 import com.panamamatrix.pricing.ScalarPricingEngine;
+import com.panamamatrix.model.MonteCarloResult;
 
 import java.time.LocalDate;
 import java.util.Scanner;
@@ -31,7 +33,7 @@ public class Main {
         }
     }
 
-    static void main(String[] args) {
+    public static void main(String[] args) {
         System.out.println("Application Started Successfully");
         System.out.println("Welcome to my first Quantitative Pricing Engine!");
 
@@ -52,17 +54,11 @@ public class Main {
         double marketPrice = 0.0, volatilityNum = 0.0, riskFreeRate = 0.0, timeToExpiry = 0.0;
 //        validating the inputs here itself
 
-        try {
-            //Instead of four different methods, we will use one single inout method
-            marketPrice = readInput(scanner, "Market Price", true);
-            volatilityNum = readInput(scanner, "Volatility", true);
-            riskFreeRate = readInput(scanner, "Risk Free Rate", false);
-            timeToExpiry = readInput(scanner, "Time to Expiry(Years)", true);
-
-        } catch (IllegalArgumentException e) {
-            System.out.println("Invalid input: " + e.getMessage());
-            return;
-        }
+        marketPrice = readInput(scanner, "Market Price", true);
+        volatilityNum = readInput(scanner, "Volatility", true);
+        riskFreeRate = readInput(scanner, "Risk Free Rate", false);
+        timeToExpiry = readInput(scanner, "Time to Expiry(Years)", true);
+        
         inputs = new PricingInputs(marketPrice, volatilityNum, riskFreeRate, timeToExpiry);
 
 //        Use instead of calling blackscholes directly, scalarengine will decide the optiontype
@@ -117,6 +113,48 @@ public class Main {
         System.out.println("Put Gamma: " + putGamma);
         System.out.println("Put Theta: " + putTheta);
         System.out.println("Put Vega: " + putVega);
+
+//        MonteCarloSimulator
+        MonteCarloSimulator monteCarlo = new MonteCarloSimulator();
+        MonteCarloResult monteCarloCall = monteCarlo.simulateOptionPrice(
+                marketPrice, callContract.getStrikePrice(), riskFreeRate, volatilityNum, timeToExpiry,
+                OptionType.Call, 100000
+        );
+        MonteCarloResult monteCarloPut = monteCarlo.simulateOptionPrice(
+                marketPrice, putContract.getStrikePrice(), riskFreeRate, volatilityNum, timeToExpiry,
+                OptionType.Put, 100000
+        );
+
+        System.out.println("Monte Carlo Call Price: " + monteCarloCall.getOptionPrice());
+        System.out.println("Monte Carlo Call Standard Error: " + monteCarloCall.getStandardError());
+
+        System.out.println("Monte Carlo Put Price: " + monteCarloPut.getOptionPrice());
+        System.out.println("Monte Carlo Put Standard Error: " + monteCarloPut.getStandardError());
+
+        int[] simulationCounts = {1000, 10000, 100000, 1000000};
+
+        for (int simulations : simulationCounts) {
+            MonteCarloSimulator simulator = new MonteCarloSimulator();
+            MonteCarloResult callResult = simulator.simulateOptionPrice(
+                    marketPrice, callContract.getStrikePrice(), riskFreeRate, volatilityNum, timeToExpiry,
+                    OptionType.Call, simulations
+            );
+            MonteCarloResult putResult = simulator.simulateOptionPrice(
+                    marketPrice, putContract.getStrikePrice(), riskFreeRate, volatilityNum, timeToExpiry,
+                    OptionType.Put, simulations
+            );
+
+            double differenceCall = Math.abs(callResult.getOptionPrice() - callPrice);
+            double differencePut = Math.abs(putResult.getOptionPrice() - putPrice);
+
+            System.out.println("\nSimulations: " + simulations);
+            System.out.println("Call Monte Carlo Price: " + callResult.getOptionPrice());
+            System.out.println("Put Monte Carlo Price: " + putResult.getOptionPrice());
+            System.out.println("Call Standard Error: " + callResult.getStandardError());
+            System.out.println("Put Standard Error: " + putResult.getStandardError());
+            System.out.println("Call Difference from Black-Scholes: " + differenceCall);
+            System.out.println("Put Difference from Black-Scholes: " + differencePut);
+        }
 
         scanner.close();
     }
