@@ -1,6 +1,7 @@
 package com.panamamatrix.memory;
 
 import java.lang.foreign.ValueLayout;
+import java.util.Objects;
 
 /**
  * Defines the two-dimensional row-major layout of a float matrix stored in
@@ -102,6 +103,24 @@ public final class MatrixSchema {
     }
 
     /**
+     * Computes the starting byte offset of the specified row in row-major order.
+     *
+     * @param row zero-based row index
+     * @return starting byte offset for {@code row}
+     * @throws IndexOutOfBoundsException if {@code row} is outside {@code [0, rows)}
+     * @throws ArithmeticException       if the offset calculation overflows {@code long}
+     */
+    public long rowByteOffset(int row) {
+        if (row < 0 || row >= rows) {
+            throw new IndexOutOfBoundsException(
+                    String.format("Row index %d out of bounds for matrix [%d x %d]", row, rows, cols)
+            );
+        }
+        long index = Math.multiplyExact((long) row, (long) cols);
+        return Math.multiplyExact(index, ELEMENT_BYTES);
+    }
+
+    /**
      * Validates that {@code row} and {@code col} lie within the matrix bounds.
      *
      * @param row zero-based row index to check
@@ -115,5 +134,50 @@ public final class MatrixSchema {
                     String.format("Index (%d, %d) out of bounds for matrix [%d x %d]", row, col, rows, cols)
             );
         }
+    }
+
+    /**
+     * Returns {@code true} if the matrix has zero total elements.
+     *
+     * @return whether this schema represents an empty matrix
+     */
+    public boolean isEmpty() {
+        return rows == 0 || cols == 0;
+    }
+
+    /**
+     * Returns {@code true} if the matrix has an equal number of rows and columns.
+     *
+     * @return whether this schema is square
+     */
+    public boolean isSquare() {
+        return rows == cols;
+    }
+
+    /**
+     * Checks whether another schema has identical row and column dimensions.
+     *
+     * @param other schema to compare against
+     * @return {@code true} if non-null and dimensions match
+     */
+    public boolean hasSameShape(MatrixSchema other) {
+        return other != null && this.rows == other.rows && this.cols == other.cols;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (!(obj instanceof MatrixSchema other)) return false;
+        return this.rows == other.rows && this.cols == other.cols;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(rows, cols);
+    }
+
+    @Override
+    public String toString() {
+        return String.format("MatrixSchema[%dx%d, elements=%d, bytes=%d]", rows, cols, elementCount(), totalBytes());
     }
 }
