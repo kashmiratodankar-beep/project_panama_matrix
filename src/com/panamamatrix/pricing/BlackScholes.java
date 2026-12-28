@@ -11,13 +11,13 @@ public class BlackScholes {
     public double calculateD1(
             OptionContract contract,
             PricingInputs inputs) {
-        double marketPrice = inputs.getMarketPrice();
+        double underlyingPrice = inputs.getUnderlyingPrice();
         double strikePrice = contract.getStrikePrice();
         double riskFreeRate = inputs.getRiskFreeRate();
         double volatility = inputs.getVolatility();
         double timeToExpiry = inputs.getTimeToExpiry();
 
-        double logMarketToStrikeRatio = Math.log(marketPrice / strikePrice);
+        double logMarketToStrikeRatio = Math.log(underlyingPrice / strikePrice);
         double volatilityTerm = (riskFreeRate + (volatility * volatility) / 2.0) * timeToExpiry;
         double numerator = logMarketToStrikeRatio + volatilityTerm;
 
@@ -50,7 +50,7 @@ public class BlackScholes {
     public double calculateCallPrice(
             OptionContract contract,
             PricingInputs inputs) {
-        double marketPrice = inputs.getMarketPrice();
+        double underlyingPrice = inputs.getUnderlyingPrice();
         double strikePrice = contract.getStrikePrice();
         double riskFreeRate = inputs.getRiskFreeRate();
         double timeToExpiry = inputs.getTimeToExpiry();
@@ -59,7 +59,7 @@ public class BlackScholes {
         double Nd1 = calculateNd1(contract, inputs);
         double Nd2 = calculateNd2(contract, inputs);
 
-        double firstTerm = marketPrice * Nd1;
+        double firstTerm = underlyingPrice * Nd1;
         double secondExponential = Math.exp(-riskFreeRate * timeToExpiry);
         double secondTerm = strikePrice * secondExponential * Nd2;
 
@@ -69,7 +69,7 @@ public class BlackScholes {
     //    PUT Pricing
     public double calculatePutPrice(OptionContract contract, PricingInputs inputs) {
 //        P = K e^{-rT}N(-d2)-S N(-d1)
-        double marketPrice = inputs.getMarketPrice();
+        double underlyingPrice = inputs.getUnderlyingPrice();
         double strikePrice = contract.getStrikePrice();
         double riskFreeRate = inputs.getRiskFreeRate();
         double timeToExpiry = inputs.getTimeToExpiry();
@@ -78,7 +78,7 @@ public class BlackScholes {
         double negativeNd2 = normal.cumulativeProbability(-calculateD2(contract, inputs));
 
         double firstTerm = (strikePrice * Math.exp(-riskFreeRate * timeToExpiry)) * negativeNd2;
-        double secondTerm = marketPrice * negativeNd1;
+        double secondTerm = underlyingPrice * negativeNd1;
 
         return firstTerm - secondTerm;
     }

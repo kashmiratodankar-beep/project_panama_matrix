@@ -7,6 +7,7 @@ import com.panamamatrix.pricing.GreeksCalculator;
 import com.panamamatrix.pricing.MonteCarloSimulator;
 import com.panamamatrix.pricing.ScalarPricingEngine;
 import com.panamamatrix.model.MonteCarloResult;
+import com.panamamatrix.util.TimeToExpiryCalculator;
 
 import java.time.LocalDate;
 import java.util.Scanner;
@@ -51,15 +52,21 @@ public class Main {
 
         //        Kept outside so we can keep the inputs in try-catch block
         PricingInputs inputs;
-        double marketPrice = 0.0, volatilityNum = 0.0, riskFreeRate = 0.0, timeToExpiry = 0.0;
-//        validating the inputs here itself
+        double underlyingPrice = 0.0, volatilityNum = 0.0, riskFreeRate = 0.0;
 
-        marketPrice = readInput(scanner, "Market Price", true);
+        TimeToExpiryCalculator expiry = new TimeToExpiryCalculator();
+
+        double timeToExpiry = expiry.calculateTimeToExpiry(
+                callContract.getExpiryDate()
+        );
+
+        underlyingPrice = readInput(scanner, "Underlying Price", true);
         volatilityNum = readInput(scanner, "Volatility", true);
         riskFreeRate = readInput(scanner, "Risk Free Rate", false);
-        timeToExpiry = readInput(scanner, "Time to Expiry(Years)", true);
-        
-        inputs = new PricingInputs(marketPrice, volatilityNum, riskFreeRate, timeToExpiry);
+        System.out.println("Time to Expiry: " + timeToExpiry);
+//        timeToExpiry = readInput(scanner, "Time to Expiry(Years)", true);
+
+        inputs = new PricingInputs(underlyingPrice, volatilityNum, riskFreeRate, timeToExpiry);
 
 //        Use instead of calling blackscholes directly, scalarengine will decide the optiontype
         ScalarPricingEngine pricingEngine = new ScalarPricingEngine();
@@ -72,7 +79,7 @@ public class Main {
         double parityDifference = callPrice - putPrice;
 
         double theoreticalDifference =
-                inputs.getMarketPrice()
+                inputs.getUnderlyingPrice()
                         - (callContract.getStrikePrice()
                         * Math.exp(-inputs.getRiskFreeRate()
                         * inputs.getTimeToExpiry()));
@@ -117,11 +124,11 @@ public class Main {
 //        MonteCarloSimulator
         MonteCarloSimulator monteCarlo = new MonteCarloSimulator();
         MonteCarloResult monteCarloCall = monteCarlo.simulateOptionPrice(
-                marketPrice, callContract.getStrikePrice(), riskFreeRate, volatilityNum, timeToExpiry,
+                underlyingPrice, callContract.getStrikePrice(), riskFreeRate, volatilityNum, timeToExpiry,
                 OptionType.Call, 100000
         );
         MonteCarloResult monteCarloPut = monteCarlo.simulateOptionPrice(
-                marketPrice, putContract.getStrikePrice(), riskFreeRate, volatilityNum, timeToExpiry,
+                underlyingPrice, putContract.getStrikePrice(), riskFreeRate, volatilityNum, timeToExpiry,
                 OptionType.Put, 100000
         );
 
@@ -136,11 +143,11 @@ public class Main {
         for (int simulations : simulationCounts) {
             MonteCarloSimulator simulator = new MonteCarloSimulator();
             MonteCarloResult callResult = simulator.simulateOptionPrice(
-                    marketPrice, callContract.getStrikePrice(), riskFreeRate, volatilityNum, timeToExpiry,
+                    underlyingPrice, callContract.getStrikePrice(), riskFreeRate, volatilityNum, timeToExpiry,
                     OptionType.Call, simulations
             );
             MonteCarloResult putResult = simulator.simulateOptionPrice(
-                    marketPrice, putContract.getStrikePrice(), riskFreeRate, volatilityNum, timeToExpiry,
+                    underlyingPrice, putContract.getStrikePrice(), riskFreeRate, volatilityNum, timeToExpiry,
                     OptionType.Put, simulations
             );
 

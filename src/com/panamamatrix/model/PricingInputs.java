@@ -2,15 +2,15 @@ package com.panamamatrix.model;
 
 //Reviewed
 public class PricingInputs {
-    private final double marketPrice;
+    private final double underlyingPrice;
     private final double volatility;
     private final double riskFreeRate;
     private final double timeToExpiry;
 
-    public PricingInputs(double marketPrice, double volatility,
+    public PricingInputs(double underlyingPrice, double volatility,
                          double riskFreeRate, double timeToExpiry) {
 
-        if (!Double.isFinite(marketPrice) || marketPrice <= 0) {
+        if (!Double.isFinite(underlyingPrice) || underlyingPrice <= 0) {
             throw new IllegalArgumentException(
                     "Market price must be finite and greater than zero"
             );
@@ -31,14 +31,14 @@ public class PricingInputs {
                     "Time to expiry must be finite and greater than zero"
             );
         }
-        this.marketPrice = marketPrice;
+        this.underlyingPrice = underlyingPrice;
         this.volatility = volatility;
         this.riskFreeRate = riskFreeRate;
         this.timeToExpiry = timeToExpiry;
     }
 
-    public double getMarketPrice() {
-        return marketPrice;
+    public double getUnderlyingPrice() {
+        return underlyingPrice;
     }
 
     public double getVolatility() {
