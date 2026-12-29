@@ -53,6 +53,51 @@ public final class MatrixStorage {
     }
 
     /**
+     * Returns the number of rows in this matrix.
+     *
+     * @return row count from {@link #schema()}
+     */
+    public int rows() {
+        return schema.rows();
+    }
+
+    /**
+     * Returns the number of columns in this matrix.
+     *
+     * @return column count from {@link #schema()}
+     */
+    public int cols() {
+        return schema.cols();
+    }
+
+    /**
+     * Returns the total number of float elements in this matrix.
+     *
+     * @return element count ({@code rows * cols})
+     */
+    public long elementCount() {
+        return schema.elementCount();
+    }
+
+    /**
+     * Returns the total off-heap byte size allocated for this matrix.
+     *
+     * @return byte size from {@link #schema()}
+     */
+    public long byteSize() {
+        return schema.totalBytes();
+    }
+
+    /**
+     * Returns {@code true} if this matrix has zero total elements.
+     *
+     * @return whether the matrix is empty
+     */
+    public boolean isEmpty() {
+        return schema.isEmpty();
+    }
+
+    /**
      * Returns the backing {@link MemorySegment} after confirming the arena is still open.
      *
      * @return active off-heap memory segment
@@ -60,7 +105,7 @@ public final class MatrixStorage {
      */
     public MemorySegment segment() {
         // Enforce arena liveness before exposing the underlying off-heap segment.
-        memoryManager.ensureOpen();
+        ensureActive();
         return segment;
     }
 
@@ -81,5 +126,27 @@ public final class MatrixStorage {
     public boolean isActive() {
         // Delegate liveness state directly to the owning MemoryManager.
         return memoryManager.isOpen();
+    }
+
+    /**
+     * Asserts that the owning {@link MemoryManager} and arena are still open.
+     *
+     * @throws IllegalStateException if the arena has already been closed
+     */
+    public void ensureActive() {
+        memoryManager.ensureOpen();
+    }
+
+    /**
+     * Returns a concise diagnostic summary of this matrix storage instance.
+     *
+     * @return string containing dimensions, byte size, and active status
+     */
+    @Override
+    public String toString() {
+        return String.format(
+                "MatrixStorage[shape=%dx%d, bytes=%d, active=%s]",
+                rows(), cols(), byteSize(), isActive()
+        );
     }
 }
