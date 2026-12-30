@@ -9,6 +9,10 @@ function App() {
         riskFreeRate: '',
         expiryDate: ''
     })
+    const [result, setResult] = useState(null)
+    const [error, setError] = useState('')
+    const [loading, setLoading] = useState(false)
+
     const handleChange = (event) => {
         const {name, value} = event.target
 
@@ -23,35 +27,12 @@ function App() {
         today.getTime() - today.getTimezoneOffset() * 60000
     ).toISOString().split('T')[0]
 
-    const handleCalculate = () => {
-        if (
-            !inputs.underlyingPrice ||
-            !inputs.strikePrice ||
-            !inputs.volatility ||
-            !inputs.riskFreeRate ||
-            !inputs.expiryDate
-        ) {
-            alert("Please fill in all pricing parameters.")
+    const handleCalculate = async () => {
+        if (Object.values(inputs).some(value => value === '')) {
+            alert("Please fill all fields.")
             return
         }
-        const underlyingPrice = Number(inputs.underlyingPrice)
-        const strikePrice = Number(inputs.strikePrice)
-        const volatility = Number(inputs.volatility)
 
-        if (
-            underlyingPrice <= 0 ||
-            strikePrice <= 0 ||
-            volatility <= 0
-        ) {
-            alert("Underlying Price, Strike Price and Volatility must be greater than zero.")
-            return
-        }
-        const selectedDate = inputs.expiryDate
-
-        if (selectedDate <= minExpiryDate) {
-            alert("Expiry date must be in the future.")
-            return
-        }
         const pricingData = {
             underlyingPrice: Number(inputs.underlyingPrice),
             strikePrice: Number(inputs.strikePrice),
@@ -60,7 +41,34 @@ function App() {
             expiryDate: inputs.expiryDate
         }
 
-        console.log("Pricing Data:", pricingData)
+        setLoading(true)
+        setError('')
+        setResult(null)
+
+        try {
+            const response = await fetch(
+                'http://localhost:8080/api/pricing/calculate',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(pricingData)
+                }
+            )
+
+            if (!response.ok) {
+                throw new Error('Pricing calculation failed.')
+            }
+
+            const data = await response.json()
+            setResult(data)
+
+        } catch (err) {
+            setError(err.message)
+        } finally {
+            setLoading(false)
+        }
     }
     return (
         <div className="app-container">
@@ -89,9 +97,9 @@ function App() {
 
 
                 <section className="pricing-section">
-                  <pre>
-    {JSON.stringify(inputs, null, 2)}
-</pre>
+                    {/*                  <pre>*/}
+                    {/*    {JSON.stringify(inputs, null, 2)}*/}
+                    {/*</pre>*/}
 
                     <h2>Pricing Parameters</h2>
 
@@ -162,6 +170,18 @@ function App() {
                     >
                         Calculate Option Prices
                     </button>
+                    {loading && <p>Calculating...</p>}
+
+                    {error && <p>{error}</p>}
+
+                    {result && (
+                        <div>
+                            <h2>Pricing Results</h2>
+                            <p>Call Price: {result.callPrice.toFixed(2)}</p>
+                            <p>Put Price: {result.putPrice.toFixed(2)}</p>
+                            <p>Time to Expiry: {result.timeToExpiry.toFixed(6)}</p>
+                        </div>
+                    )}
 
                 </section>
 
