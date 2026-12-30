@@ -4,6 +4,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -23,6 +24,9 @@ public final class MemoryManager implements AutoCloseable {
 
     // Thread-safe counter tracking total bytes currently allocated in this manager.
     private final AtomicLong allocatedBytes = new AtomicLong(0L);
+
+    // Thread-safe counter tracking how many matrices have been allocated while open.
+    private final AtomicInteger allocationCount = new AtomicInteger(0);
 
     // Guard flag ensuring close() performs teardown only once.
     private final AtomicBoolean closed = new AtomicBoolean(false);
@@ -49,14 +53,32 @@ public final class MemoryManager implements AutoCloseable {
      * @throws NullPointerException  if {@code schema} is {@code null}
      */
     public MatrixStorage allocateMatrix(MatrixSchema schema) {
+        // Reject null schemas early before touching the arena.
+        Objects.requireNonNull(schema, "MatrixSchema must not be null");
         // Verify the arena is still open before requesting native memory.
         ensureOpen();
         // Allocate the backing off-heap MemorySegment for the requested schema.
         MemorySegment segment = allocator.allocateMatrix(arena, schema);
         // Update total tracked byte usage atomically for diagnostics and tests.
         allocatedBytes.addAndGet(schema.totalBytes());
+        // Increment active matrix allocation counter.
+        allocationCount.incrementAndGet();
         // Wrap segment, schema, and manager reference into a MatrixStorage view.
         return new MatrixStorage(schema, segment, this);
+    }
+
+    /**
+     * Convenience overload that builds a {@link MatrixSchema} from row and column
+     * counts and allocates the backing off-heap matrix.
+     *
+     * @param rows number of rows (must be 0 or greater)
+     * @param cols number of columns (must be 0 or greater)
+     * @return a {@link MatrixStorage} handle bound to this manager
+     * @throws IllegalArgumentException if {@code rows} or {@code cols} is negative
+     * @throws IllegalStateException    if the manager or arena is already closed
+     */
+    public MatrixStorage allocateMatrix(int rows, int cols) {
+        return allocateMatrix(new MatrixSchema(rows, cols));
     }
 
     /**
@@ -69,6 +91,15 @@ public final class MemoryManager implements AutoCloseable {
     }
 
     /**
+     * Returns the number of matrices allocated through this manager while open.
+     *
+     * @return allocation count (reset to {@code 0} after {@link #close()})
+     */
+    public int allocationCount() {
+        return allocationCount.get();
+    }
+
+    /**
      * Checks whether this manager has not been closed and its arena is still alive.
      *
      * @return {@code true} if active and safe for allocations, {@code false} otherwise
@@ -76,6 +107,15 @@ public final class MemoryManager implements AutoCloseable {
     public boolean isOpen() {
         // Both the local close flag and the arena's scope liveness must agree.
         return !closed.get() && arena.scope().isAlive();
+    }
+
+    /**
+     * Checks whether this manager or its underlying arena has already been closed.
+     *
+     * @return {@code true} if closed, {@code false} if still open
+     */
+    public boolean isClosed() {
+        return !isOpen();
     }
 
     /**
@@ -91,16 +131,30 @@ public final class MemoryManager implements AutoCloseable {
     }
 
     /**
-     * Closes the underlying arena idempotently and resets tracked allocation bytes.
+     * Closes the underlying arena idempotently and resets tracked allocation metrics.
      */
     @Override
     public void close() {
         // compareAndSet guarantees teardown runs at most once even under concurrency.
         if (closed.compareAndSet(false, true)) {
-            // Clear tracked byte count before releasing native arena resources.
+            // Clear tracked byte and matrix counters before releasing native resources.
             allocatedBytes.set(0L);
+            allocationCount.set(0);
             // Release all off-heap segments associated with this arena.
             arena.close();
         }
+    }
+
+    /**
+     * Returns a concise diagnostic summary of this manager's current state.
+     *
+     * @return string containing open status, matrix count, and allocated bytes
+     */
+    @Override
+    public String toString() {
+        return String.format(
+                "MemoryManager[open=%s, allocations=%d, allocatedBytes=%d]",
+                isOpen(), allocationCount(), currentAllocatedBytes()
+        );
     }
 }
