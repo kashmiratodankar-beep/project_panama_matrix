@@ -97,9 +97,6 @@ function App() {
 
 
                 <section className="pricing-section">
-                    {/*                  <pre>*/}
-                    {/*    {JSON.stringify(inputs, null, 2)}*/}
-                    {/*</pre>*/}
 
                     <h2>Pricing Parameters</h2>
 
@@ -178,8 +175,16 @@ function App() {
                         <div>
                             <h2>Pricing Results</h2>
                             <p>Call Price: {result.callPrice.toFixed(2)}</p>
-                            <p>Put Price: {result.putPrice.toFixed(2)}</p>
+                            <p>Put Price: {result.putPrice.toFixed(6)}</p>
                             <p>Time to Expiry: {result.timeToExpiry.toFixed(6)}</p>
+                            <h3>Option Greeks</h3>
+
+                            <p>Call Delta: {result.callDelta.toFixed(6)}</p>
+                            <p>Put Delta: {result.putDelta.toFixed(6)}</p>
+                            <p>Gamma: {result.gamma.toFixed(6)}</p>
+                            <p>Call Theta: {result.callTheta.toFixed(6)}</p>
+                            <p>Put Theta: {result.putTheta.toFixed(6)}</p>
+                            <p>Vega: {result.vega.toFixed(6)}</p>
                         </div>
                     )}
 
