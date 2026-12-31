@@ -1,0 +1,129 @@
+
+#root {
+    min-height: 100vh;
+    width: 100%;
+}
+
+.app-container {
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 24px 36px;
+}
+
+.dashboard-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+}
+
+.brand {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--text-primary);
+}
+
+.brand span {
+    color: var(--accent-green);
+}
+
+.engine-status {
+    color: var(--accent-green);
+    font-size: 13px;
+}
+
+.dashboard-content {
+    padding-top: 32px;
+}
+
+.dashboard-title {
+    font-size: 28px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.dashboard-subtitle {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin-top: 8px;
+}
+
+@media (max-width: 768px) {
+    .app-container {
+        padding: 20px 16px;
+    }
+
+    .dashboard-header {
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+}
+
+.pricing-section {
+    margin-top: 36px;
+    padding: 24px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.pricing-section h2 {
+    margin: 0 0 24px;
+    font-size: 18px;
+    color: var(--text-primary);
+}
+
+.input-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.input-group label {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.input-group input {
+    width: 100%;
+    padding: 12px;
+    color: var(--text-primary);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    outline: none;
+}
+
+.input-group input:focus {
+    border-color: var(--accent-blue);
+}
+
+.calculate-button {
+    margin-top: 28px;
+    padding: 12px 20px;
+    color: #07111d;
+    background: var(--accent-green);
+    border: none;
+    border-radius: 7px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.calculate-button:hover {
+    opacity: 0.85;
+}
+
+@media (max-width: 768px) {
+    .input-grid {
+        grid-template-columns: 1fr;
+    }
+}
