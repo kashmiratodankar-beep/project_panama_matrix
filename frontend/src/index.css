@@ -1,0 +1,40 @@
+
+:root {
+    font-family: Inter, system-ui, sans-serif;
+
+    color: #e5e7eb;
+    background: #0b1120;
+
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+
+    --bg-primary: #0b1120;
+    --bg-secondary: #111827;
+    --bg-card: #172033;
+
+    --border: #263449;
+
+    --text-primary: #e5e7eb;
+    --text-secondary: #94a3b8;
+
+    --accent-green: #22c55e;
+    --accent-red: #ef4444;
+    --accent-blue: #38bdf8;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+}
+
+button,
+input,
+select {
+    font: inherit;
+}
