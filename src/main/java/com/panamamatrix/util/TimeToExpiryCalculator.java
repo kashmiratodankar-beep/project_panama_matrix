@@ -12,7 +12,7 @@ public class TimeToExpiryCalculator {
                     "Expiry date cannot be null"
             );
         }
-        
+
         LocalDate today = LocalDate.now();
 
         long daysRemaining = ChronoUnit.DAYS.between(today, expiryDate);
@@ -23,16 +23,20 @@ public class TimeToExpiryCalculator {
             );
         }
 
-        return daysRemaining / 365.0;   //due to decimal value
+        return daysRemaining / 365.0;
     }
-}
 
     /**
      * Returns the number of calendar days remaining until option expiry.
      */
     public long calculateDaysRemaining(LocalDate expiryDate) {
+
         if (expiryDate == null) {
-            throw new IllegalArgumentException("Expiry date cannot be null");
+            throw new IllegalArgumentException(
+                    "Expiry date cannot be null"
+            );
         }
+
         return ChronoUnit.DAYS.between(LocalDate.now(), expiryDate);
     }
+}

@@ -28,8 +28,17 @@ function App() {
     ).toISOString().split('T')[0]
 
     const handleCalculate = async () => {
-        if (Object.values(inputs).some(value => value === '')) {
-            alert("Please fill all fields.")
+        if (Object.values(inputs).some(value => value.trim() === '')) {
+            setError("Please fill all fields.")
+            return
+        }
+
+        if (
+            Number(inputs.underlyingPrice) <= 0 ||
+            Number(inputs.strikePrice) <= 0 ||
+            Number(inputs.volatility) <= 0
+        ) {
+            setError("Prices and volatility must be greater than zero.")
             return
         }
 
