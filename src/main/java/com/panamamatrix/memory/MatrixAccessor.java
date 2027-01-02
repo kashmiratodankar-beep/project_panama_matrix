@@ -154,4 +154,58 @@ public final class MatrixAccessor {
         }
         return result;
     }
+
+    /**
+     * Fills all rows of the specified column with the given float value.
+     *
+     * @param col   zero-based column index to populate
+     * @param value float value to write down the entire column
+     * @throws IndexOutOfBoundsException if {@code col} is outside {@code [0, cols)}
+     * @throws IllegalStateException     if the owning memory arena has already closed
+     */
+    public void fillColumn(int col, float value) {
+        MatrixSchema schema = storage.schema();
+        // Step through every row index while keeping the column coordinate fixed.
+        for (int r = 0; r < schema.rows(); r++) {
+            setFloat(r, col, value);
+        }
+    }
+
+    /**
+     * Writes an entire column of float values into off-heap memory.
+     *
+     * @param col    zero-based column index to update
+     * @param values non-null array whose length must match {@code rows}
+     * @throws NullPointerException      if {@code values} is {@code null}
+     * @throws IllegalArgumentException  if {@code values.length != rows}
+     * @throws IndexOutOfBoundsException if {@code col} is outside {@code [0, cols)}
+     * @throws IllegalStateException     if the owning memory arena has already closed
+     */
+    public void writeColumn(int col, float[] values) {
+        Objects.requireNonNull(values, "Column values array must not be null");
+        MatrixSchema schema = storage.schema();
+        if (values.length != schema.rows()) {
+            throw new IllegalArgumentException("Expected " + schema.rows() + " values, got " + values.length);
+        }
+        for (int r = 0; r < schema.rows(); r++) {
+            setFloat(r, col, values[r]);
+        }
+    }
+
+    /**
+     * Reads an entire column from off-heap memory into a new {@code float[]} array.
+     *
+     * @param col zero-based column index to read
+     * @return array containing all row values for the requested column
+     * @throws IndexOutOfBoundsException if {@code col} is outside {@code [0, cols)}
+     * @throws IllegalStateException     if the owning memory arena has already closed
+     */
+    public float[] readColumn(int col) {
+        MatrixSchema schema = storage.schema();
+        float[] result = new float[schema.rows()];
+        for (int r = 0; r < schema.rows(); r++) {
+            result[r] = getFloat(r, col);
+        }
+        return result;
+    }
 }
